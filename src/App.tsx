@@ -3,7 +3,12 @@ import './styles.css';
 import CanvasPlayer from './components/CanvasPlayer';
 import BackgroundText from './components/BackgroundText';
 import FloatingText from './components/FloatingText';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import Lenis from 'lenis';
 import { useImageLoader } from './hooks/useImageLoader';
+
+gsap.registerPlugin(ScrollTrigger);
 
 const App: React.FC = () => {
   const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
@@ -17,6 +22,36 @@ const App: React.FC = () => {
       return () => clearTimeout(timer);
     }
   }, [isReady]);
+
+  useEffect(() => {
+    if (showLoading) return;
+
+    const lenis = new Lenis({
+      duration: 1.5,
+      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      orientation: 'vertical',
+      gestureOrientation: 'vertical',
+      smoothWheel: true,
+      wheelMultiplier: 1.1, // Slightly more responsive wheel
+      smoothTouch: false,
+      touchMultiplier: 2,
+      infinite: false,
+    });
+
+    lenis.on('scroll', ScrollTrigger.update);
+
+    function update(time: number) {
+      lenis.raf(time * 1000);
+    }
+
+    gsap.ticker.add(update);
+    gsap.ticker.lagSmoothing(0);
+
+    return () => {
+      gsap.ticker.remove(update);
+      lenis.destroy();
+    };
+  }, [showLoading]);
 
   return (
     <div className="scroll-container">

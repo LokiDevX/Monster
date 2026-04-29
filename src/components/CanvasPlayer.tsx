@@ -96,7 +96,7 @@ const CanvasPlayer: React.FC<CanvasPlayerProps> = ({ images, totalFrames }) => {
       trigger: '.scroll-container',
       start: "top top",
       end: "bottom bottom",
-      scrub: 0.5,
+      scrub: 1.2,
       onUpdate: (self) => {
         scrollProgressRef.current = self.progress;
         currentFrameRef.current = self.progress * (totalFrames - 1);
