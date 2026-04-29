@@ -1,7 +1,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap');
 
 :root {
-  --bg-color: #000000;
+  --bg-color: #0a0a0a;
   --text-color: #ffffff;
   --accent-color: #00ff88;
   --font-main: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -18,9 +18,10 @@
 }
 
 body {
-  background-color: var(--bg-color);
+  background: radial-gradient(circle at center, #111 0%, #000 100%);
   color: var(--text-color);
   font-family: var(--font-main);
+  margin: 0;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
 }
@@ -30,7 +31,7 @@ body {
 }
 
 .scroll-container {
-  height: 600vh; /* Slowed down scroll experience */
+  height: 500vh;
   width: 100%;
   position: relative;
 }
@@ -38,17 +39,20 @@ body {
 .canvas-wrapper {
   position: fixed;
   inset: 0;
-  width: 100vw;
-  height: 100vh;
   z-index: 0;
   pointer-events: none;
+  display: flex;
+  justify-content: center;
+  align-items: center;
 }
 
 canvas {
+  position: fixed;   /* NOT sticky */
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
   display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
 }
 
 .floating-text {
@@ -87,8 +91,20 @@ canvas {
   transform: translate(0, -50%);
 }
 
+@media (max-width: 768px) {
+  .floating-text {
+    width: 90% !important;
+    text-align: center !important;
+    align-items: center !important;
+  }
+  
+  .text-desc {
+    max-width: 100% !important;
+  }
+}
+
 .text-title {
-  font-size: clamp(2.5rem, 6vw, 5rem);
+  font-size: clamp(2rem, 8vw, 5rem);
   font-weight: 800;
   background: linear-gradient(to bottom, var(--accent-color), #ffffff);
   -webkit-background-clip: text;
@@ -96,7 +112,7 @@ canvas {
   text-transform: uppercase;
   letter-spacing: 0.1em;
   margin-bottom: 0.8rem;
-  filter: drop-shadow(0 0 15px rgba(0, 255, 136, 0.2));
+  /* Removed drop-shadow for mobile rendering consistency */
 }
 
 .text-desc {
@@ -130,11 +146,11 @@ canvas {
   font-size: clamp(15rem, 50vw, 60rem);
   font-weight: 900;
   color: #fff;
-  opacity: 0.015; /* Slightly more visible */
+  opacity: 0.01; /* More subtle */
   letter-spacing: -0.05em;
   text-transform: uppercase;
-  filter: blur(8px); /* Reduced blur for better definition */
-  text-shadow: 0 0 100px rgba(255, 255, 255, 0.1);
+  /* Removed blur for better performance */
+  text-shadow: 0 0 100px rgba(255, 255, 255, 0.05);
   user-select: none;
 }
 
@@ -186,7 +202,7 @@ canvas {
 
 .overlay {
   position: relative;
-  z-index: 1;
+  z-index: 10; /* Bring content to top */
   pointer-events: none;
 }
 
@@ -194,10 +210,12 @@ canvas {
   height: 100vh;
   display: flex;
   flex-direction: column;
+  padding: 0 20px;
+  display: flex;
   justify-content: center;
   align-items: center;
   text-align: center;
-  padding: 0 2rem;
+  height: 100vh;
   opacity: 0;
   transform: translateY(20px);
   transition: opacity 0.8s ease, transform 0.8s ease;
@@ -213,7 +231,7 @@ canvas {
 }
 
 .hero-title {
-  font-size: clamp(4rem, 15vw, 12rem);
+  font-size: clamp(2rem, 15vw, 10rem);
   font-weight: 800;
   letter-spacing: -0.05em;
   line-height: 0.9;
@@ -296,10 +314,10 @@ canvas {
   background: linear-gradient(
     120deg,
     transparent 40%,
-    rgba(255, 255, 255, 0.05) 50%,
+    rgba(255, 255, 255, 0.03) 50%,
     transparent 60%
   );
-  mix-blend-mode: screen;
+  /* Removed mix-blend-mode for mobile compatibility */
   z-index: 4;
 }
 
@@ -309,17 +327,17 @@ canvas {
   pointer-events: none;
   background: radial-gradient(
     circle at center,
-    rgba(0, 255, 120, 0.03),
-    rgba(0, 0, 0, 0.2)
+    rgba(0, 255, 120, 0.01),
+    transparent
   );
-  mix-blend-mode: color-burn;
+  /* Removed mix-blend-mode for mobile compatibility */
   z-index: 3;
 }
 
 .dark-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.2);
+  background: rgba(0, 0, 0, 0.4); /* Slightly darker for better contrast */
   pointer-events: none;
-  z-index: 1;
+  z-index: 2; /* Between canvas and content */
 }

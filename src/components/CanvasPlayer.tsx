@@ -1,4 +1,9 @@
 import React, { useRef, useEffect, useCallback } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { useGSAP } from '@gsap/react';
+
+gsap.registerPlugin(ScrollTrigger);
 
 interface CanvasPlayerProps {
   images: Map<number, HTMLImageElement>;
@@ -7,9 +12,9 @@ interface CanvasPlayerProps {
 
 const CanvasPlayer: React.FC<CanvasPlayerProps> = ({ images, totalFrames }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
   const lightSweepRef = useRef<HTMLDivElement>(null);
   const currentFrameRef = useRef(0);
-  const targetFrameRef = useRef(0);
   const scrollProgressRef = useRef(0);
   const requestRef = useRef<number>(0);
 
@@ -20,86 +25,84 @@ const CanvasPlayer: React.FC<CanvasPlayerProps> = ({ images, totalFrames }) => {
     const ctx = canvas.getContext('2d', { alpha: false });
     if (!ctx) return;
 
-    // 1. Inertia Logic
-    currentFrameRef.current += (targetFrameRef.current - currentFrameRef.current) * 0.07;
-    
-    // 2. Frame Blending Logic
-    const frameA = Math.floor(currentFrameRef.current);
-    const frameB = Math.min(frameA + 1, totalFrames - 1);
-    const alpha = currentFrameRef.current - frameA;
+    const frameIndex = Math.floor(currentFrameRef.current);
+    const img = images.get(frameIndex);
 
-    const imgA = images.get(frameA);
-    const imgB = images.get(frameB);
+    if (img) {
+      const dpr = window.devicePixelRatio || 1;
+      const canvasWidth = window.innerWidth;
+      const canvasHeight = window.innerHeight;
+      
+      const imgRatio = img.width / img.height;
+      const canvasRatio = canvasWidth / canvasHeight;
 
-    if (imgA) {
-      const { width, height } = canvas;
+      let drawWidth, drawHeight, offsetX, offsetY;
+
+      if (imgRatio > canvasRatio) {
+        // image is wider → crop sides
+        drawHeight = canvasHeight;
+        drawWidth = imgRatio * drawHeight;
+        offsetX = (canvasWidth - drawWidth) / 2;
+        offsetY = 0;
+      } else {
+        // image is taller → crop top/bottom
+        drawWidth = canvasWidth;
+        drawHeight = drawWidth / imgRatio;
+        offsetX = 0;
+        offsetY = (canvasHeight - drawHeight) / 2;
+      }
+
+      // Optional: Mobile zoom to hide edge artifacts
+      const isMobile = canvasWidth < 768;
+      if (isMobile) {
+        drawWidth *= 1.05;
+        drawHeight *= 1.05;
+        offsetX = (canvasWidth - drawWidth) / 2;
+        offsetY = (canvasHeight - drawHeight) / 2;
+      }
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
       
-      // 3. Camera Zoom + Impact Spike
-      let zoomScale = 1 + scrollProgressRef.current * 0.08;
-      
-      // Impact moment: splash/peak at 0.5 progress (More subtle)
+      // Apply zoom/impact effect
+      let zoomScale = 1 + scrollProgressRef.current * 0.05;
       if (scrollProgressRef.current > 0.48 && scrollProgressRef.current < 0.52) {
-        const spike = (0.02 - Math.abs(scrollProgressRef.current - 0.5)) * 1.5;
+        const spike = (0.02 - Math.abs(scrollProgressRef.current - 0.5)) * 1.2;
         zoomScale += spike;
       }
-      
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
+
+      ctx.save();
       ctx.setTransform(
-        zoomScale, 0, 0, zoomScale, 
-        (width / 2) * (1 - zoomScale), 
-        (height / 2) * (1 - zoomScale)
+        dpr * zoomScale, 0, 0, dpr * zoomScale, 
+        (canvas.width / 2) * (1 - zoomScale), 
+        (canvas.height / 2) * (1 - zoomScale)
       );
-
-      // Helper for cover logic
-      const drawCover = (img: HTMLImageElement, globalAlpha: number) => {
-        const imgRatio = img.width / img.height;
-        const canvasRatio = width / height;
-        let drawWidth, drawHeight, x, y;
-
-        if (imgRatio > canvasRatio) {
-          drawHeight = height;
-          drawWidth = height * imgRatio;
-          x = (width - drawWidth) / 2;
-          y = 0;
-        } else {
-          drawWidth = width;
-          drawHeight = width / imgRatio;
-          x = 0;
-          y = (height - drawHeight) / 2;
-        }
-
-        ctx.globalAlpha = globalAlpha;
-        ctx.drawImage(img, x, y, drawWidth, drawHeight);
-      };
-
-      // Perform Blending
-      if (imgB && alpha > 0.01) {
-        drawCover(imgA, 1 - alpha);
-        drawCover(imgB, alpha);
-      } else {
-        drawCover(imgA, 1);
-      }
-      
-      ctx.globalAlpha = 1;
+      ctx.drawImage(img, offsetX, offsetY, drawWidth, drawHeight);
+      ctx.restore();
     }
 
-    // 4. Update Light Sweep (Directly for performance)
+    // Update Light Sweep
     if (lightSweepRef.current) {
       const sweepX = (scrollProgressRef.current * 200) - 100; // -100% to 100%
       lightSweepRef.current.style.transform = `translateX(${sweepX}%)`;
     }
 
     requestRef.current = requestAnimationFrame(renderFrame);
-  }, [images, totalFrames]);
+  }, [images]);
 
-  const handleScroll = useCallback(() => {
-    const scrollHeight = document.documentElement.scrollHeight - window.innerHeight;
-    const scrollTop = window.scrollY;
-    const progress = Math.max(0, Math.min(1, scrollTop / scrollHeight));
-    
-    scrollProgressRef.current = progress;
-    targetFrameRef.current = progress * totalFrames * 0.85;
-  }, [totalFrames]);
+  useGSAP(() => {
+    if (!containerRef.current) return;
+
+    ScrollTrigger.create({
+      trigger: '.scroll-container',
+      start: "top top",
+      end: "bottom bottom",
+      scrub: 0.5,
+      onUpdate: (self) => {
+        scrollProgressRef.current = self.progress;
+        currentFrameRef.current = self.progress * (totalFrames - 1);
+      }
+    });
+  }, { scope: containerRef, dependencies: [totalFrames] });
 
   const handleResize = useCallback(() => {
     const canvas = canvasRef.current;
@@ -116,33 +119,26 @@ const CanvasPlayer: React.FC<CanvasPlayerProps> = ({ images, totalFrames }) => {
 
     const ctx = canvas.getContext('2d');
     if (ctx) {
-      ctx.scale(dpr, dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
   }, []);
 
   useEffect(() => {
     handleResize();
-    handleScroll();
-
     window.addEventListener('resize', handleResize);
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    
     requestRef.current = requestAnimationFrame(renderFrame);
 
     return () => {
       window.removeEventListener('resize', handleResize);
-      window.removeEventListener('scroll', handleScroll);
       cancelAnimationFrame(requestRef.current);
     };
-  }, [handleResize, handleScroll, renderFrame]);
+  }, [handleResize, renderFrame]);
 
   return (
-    <>
-      <div className="canvas-wrapper">
-        <canvas ref={canvasRef} />
-      </div>
+    <div ref={containerRef} className="canvas-wrapper">
+      <canvas ref={canvasRef} />
       <div ref={lightSweepRef} className="light-sweep" />
-    </>
+    </div>
   );
 };
 

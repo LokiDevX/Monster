@@ -5,9 +5,9 @@ import BackgroundText from './components/BackgroundText';
 import FloatingText from './components/FloatingText';
 import { useImageLoader } from './hooks/useImageLoader';
 
-const TOTAL_FRAMES = 590;
-
 const App: React.FC = () => {
+  const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
+  const TOTAL_FRAMES = isMobile ? 295 : 590; // Half frames for mobile
   const { isReady, progress, images } = useImageLoader(TOTAL_FRAMES, 30);
   const [showLoading, setShowLoading] = useState(true);
 

@@ -30,10 +30,17 @@ const FloatingText: React.FC<FloatingTextProps> = ({ start, end, title, descript
       opacity = Math.min(fadeIn, fadeOut);
     }
 
+    const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
+
     // Horizontal depth parallax
-    const translateX = position === 'left' 
-      ? (1 - opacity) * -60 + (progress * 20)
-      : (1 - opacity) * 60 - (progress * 20);
+    let translateX = 0;
+    if (isMobile) {
+      translateX = (1 - opacity) * 20; // Subtle entry
+    } else {
+      translateX = position === 'left' 
+        ? (1 - opacity) * -60 + (progress * 20)
+        : (1 - opacity) * 60 - (progress * 20);
+    }
 
     // Vertical depth parallax
     const scrollRange = end - start;
@@ -41,7 +48,14 @@ const FloatingText: React.FC<FloatingTextProps> = ({ start, end, title, descript
     const parallaxY = (localProgress - 0.5) * 40;
 
     el.style.opacity = opacity.toString();
-    el.style.transform = `translate(${translateX}px, calc(-50% + ${parallaxY}px))`;
+    
+    if (isMobile) {
+      el.style.transform = `translate(-50%, calc(-50% + ${parallaxY}px))`;
+      el.style.left = '50%';
+    } else {
+      el.style.transform = `translate(${translateX}px, calc(-50% + ${parallaxY}px))`;
+    }
+    
     el.style.visibility = opacity > 0.01 ? 'visible' : 'hidden';
 
     requestRef.current = requestAnimationFrame(animate);

@@ -7,8 +7,10 @@ export const useImageLoader = (totalFrames: number, preloadCount: number = 30) =
   const loadingStartedRef = useRef(false);
 
   const getFramePath = (index: number) => {
-    // Frames are named frame_00001.webp to frame_00590.webp
-    const frameNumber = (index + 1).toString().padStart(5, '0');
+    // If we have fewer frames (mobile), we map them to the full sequence
+    const step = totalFrames < 590 ? 2 : 1;
+    const actualIndex = index * step;
+    const frameNumber = (actualIndex + 1).toString().padStart(5, '0');
     return `/frames/frame_${frameNumber}.webp`;
   };
 
