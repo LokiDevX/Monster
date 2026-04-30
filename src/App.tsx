@@ -53,6 +53,22 @@ const App: React.FC = () => {
     };
   }, [showLoading]);
 
+  useEffect(() => {
+    if (showLoading) return;
+
+    gsap.to('.initial-ui', {
+      scrollTrigger: {
+        trigger: '.scroll-container',
+        start: 'top top',
+        end: '+=100', // Fade out quickly
+        scrub: true,
+      },
+      opacity: 0,
+      pointerEvents: 'none',
+      ease: 'none',
+    });
+  }, [showLoading]);
+
   return (
     <div className="scroll-container">
       {showLoading && (
@@ -80,6 +96,16 @@ const App: React.FC = () => {
 
           {/* Immersive UI Overlay */}
           <div className="overlay">
+            <div className="initial-ui">
+              <div className="scroll-indicator">
+                <span className="scroll-text">SCROLL DOWN</span>
+                <div className="scroll-line"></div>
+              </div>
+              <div className="footer-tag">
+                MADE BY <a href="https://lokii.dev" target="_blank" rel="noopener noreferrer">LOKII.DEV</a>
+              </div>
+            </div>
+
             <FloatingText 
               start={0.15} 
               end={0.4} 
